@@ -1,1 +1,414 @@
+import React, { useState, useEffect } from ‘react’;
+import { Search, Plus, Copy, Star, Trash2, Tag, Download, Upload, Filter } from ‘lucide-react’;
 
+const PromptLibrary = () => {
+const [prompts, setPrompts] = useState([]);
+const [searchTerm, setSearchTerm] = useState(’’);
+const [selectedCategory, setSelectedCategory] = useState(‘all’);
+const [showAddModal, setShowAddModal] = useState(false);
+const [editingPrompt, setEditingPrompt] = useState(null);
+const [darkMode, setDarkMode] = useState(false);
+
+const categories = [
+{ id: ‘creative’, name: ‘Creativo’, color: ‘bg-purple-500’ },
+{ id: ‘technical’, name: ‘Técnico’, color: ‘bg-blue-500’ },
+{ id: ‘analysis’, name: ‘Análisis’, color: ‘bg-green-500’ },
+{ id: ‘writing’, name: ‘Escritura’, color: ‘bg-pink-500’ },
+{ id: ‘business’, name: ‘Negocios’, color: ‘bg-orange-500’ },
+{ id: ‘education’, name: ‘Educación’, color: ‘bg-teal-500’ },
+];
+
+const [newPrompt, setNewPrompt] = useState({
+title: ‘’,
+content: ‘’,
+category: ‘creative’,
+tags: ‘’,
+favorite: false
+});
+
+useEffect(() => {
+const saved = localStorage.getItem(‘promptLibrary’);
+if (saved) {
+setPrompts(JSON.parse(saved));
+} else {
+// Prompts de ejemplo
+const examples = [
+{
+id: 1,
+title: ‘Generador de ideas creativas’,
+content: ‘Actúa como un experto en creatividad. Genera 10 ideas innovadoras sobre [TEMA]. Para cada idea incluye: concepto principal, aplicación práctica y ventaja única.’,
+category: ‘creative’,
+tags: [‘brainstorming’, ‘innovación’],
+favorite: true,
+createdAt: new Date().toISOString()
+},
+{
+id: 2,
+title: ‘Análisis FODA profesional’,
+content: ‘Realiza un análisis FODA detallado de [EMPRESA/PROYECTO]. Identifica: Fortalezas (internas positivas), Oportunidades (externas positivas), Debilidades (internas negativas), Amenazas (externas negativas). Proporciona recomendaciones estratégicas.’,
+category: ‘business’,
+tags: [‘estrategia’, ‘análisis’],
+favorite: false,
+createdAt: new Date().toISOString()
+},
+{
+id: 3,
+title: ‘Revisor de código’,
+content: ‘Actúa como senior developer. Revisa este código: [CÓDIGO]. Analiza: 1) Errores y bugs, 2) Mejores prácticas, 3) Optimización, 4) Seguridad, 5) Legibilidad. Proporciona código mejorado con comentarios.’,
+category: ‘technical’,
+tags: [‘programación’, ‘code review’],
+favorite: true,
+createdAt: new Date().toISOString()
+}
+];
+setPrompts(examples);
+}
+}, []);
+
+useEffect(() => {
+localStorage.setItem(‘promptLibrary’, JSON.stringify(prompts));
+}, [prompts]);
+
+const filteredPrompts = prompts.filter(prompt => {
+const matchesSearch = prompt.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+prompt.content.toLowerCase().includes(searchTerm.toLowerCase()) ||
+prompt.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
+const matchesCategory = selectedCategory === ‘all’ ||
+selectedCategory === ‘favorites’ && prompt.favorite ||
+prompt.category === selectedCategory;
+return matchesSearch && matchesCategory;
+});
+
+const addPrompt = () => {
+if (!newPrompt.title || !newPrompt.content) return;
+
+```
+const prompt = {
+  id: editingPrompt ? editingPrompt.id : Date.now(),
+  title: newPrompt.title,
+  content: newPrompt.content,
+  category: newPrompt.category,
+  tags: newPrompt.tags.split(',').map(t => t.trim()).filter(t => t),
+  favorite: newPrompt.favorite,
+  createdAt: editingPrompt ? editingPrompt.createdAt : new Date().toISOString(),
+  updatedAt: new Date().toISOString()
+};
+
+if (editingPrompt) {
+  setPrompts(prompts.map(p => p.id === editingPrompt.id ? prompt : p));
+} else {
+  setPrompts([prompt, ...prompts]);
+}
+
+setShowAddModal(false);
+setEditingPrompt(null);
+setNewPrompt({ title: '', content: '', category: 'creative', tags: '', favorite: false });
+```
+
+};
+
+const deletePrompt = (id) => {
+setPrompts(prompts.filter(p => p.id !== id));
+};
+
+const toggleFavorite = (id) => {
+setPrompts(prompts.map(p => p.id === id ? { …p, favorite: !p.favorite } : p));
+};
+
+const copyToClipboard = (content) => {
+navigator.clipboard.writeText(content);
+};
+
+const exportLibrary = () => {
+const dataStr = JSON.stringify(prompts, null, 2);
+const dataBlob = new Blob([dataStr], { type: ‘application/json’ });
+const url = URL.createObjectURL(dataBlob);
+const link = document.createElement(‘a’);
+link.href = url;
+link.download = ‘biblioteca-prompts.json’;
+link.click();
+};
+
+const importLibrary = (e) => {
+const file = e.target.files[0];
+if (!file) return;
+
+```
+const reader = new FileReader();
+reader.onload = (event) => {
+  try {
+    const imported = JSON.parse(event.target.result);
+    setPrompts(imported);
+  } catch (error) {
+    alert('Error al importar el archivo');
+  }
+};
+reader.readAsText(file);
+```
+
+};
+
+const getCategoryColor = (categoryId) => {
+return categories.find(c => c.id === categoryId)?.color || ‘bg-gray-500’;
+};
+
+const editPrompt = (prompt) => {
+setEditingPrompt(prompt);
+setNewPrompt({
+title: prompt.title,
+content: prompt.content,
+category: prompt.category,
+tags: prompt.tags.join(’, ’),
+favorite: prompt.favorite
+});
+setShowAddModal(true);
+};
+
+return (
+<div className={`min-h-screen ${darkMode ? 'bg-gray-900 text-white' : 'bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50'} transition-colors duration-300`}>
+<div className="max-w-7xl mx-auto p-6">
+{/* Header */}
+<div className="mb-8">
+<div className="flex items-center justify-between mb-6">
+<div>
+<h1 className="text-4xl font-bold bg-gradient-to-r from-indigo-600 to-purple-600 bg-clip-text text-transparent mb-2">
+📚 Biblioteca de Prompts
+</h1>
+<p className={`${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+Organiza y gestiona tus prompts favoritos
+</p>
+</div>
+<div className="flex gap-3">
+<button
+onClick={() => setDarkMode(!darkMode)}
+className={`px-4 py-2 rounded-lg transition-all ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-white hover:bg-gray-50'} shadow-md`}
+>
+{darkMode ? ‘☀️’ : ‘🌙’}
+</button>
+<label className={`px-4 py-2 rounded-lg cursor-pointer transition-all ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-white hover:bg-gray-50'} shadow-md flex items-center gap-2`}>
+<Upload className="w-4 h-4" />
+Importar
+<input type="file" accept=".json" onChange={importLibrary} className="hidden" />
+</label>
+<button
+onClick={exportLibrary}
+className={`px-4 py-2 rounded-lg transition-all ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-white hover:bg-gray-50'} shadow-md flex items-center gap-2`}
+>
+<Download className="w-4 h-4" />
+Exportar
+</button>
+<button
+onClick={() => setShowAddModal(true)}
+className=“bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-6 py-2 rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all shadow-lg flex items-center gap-2”
+>
+<Plus className="w-5 h-5" />
+Nuevo Prompt
+</button>
+</div>
+</div>
+
+```
+      {/* Search and Filters */}
+      <div className="flex gap-4 mb-6">
+        <div className="flex-1 relative">
+          <Search className={`absolute left-3 top-1/2 transform -translate-y-1/2 ${darkMode ? 'text-gray-400' : 'text-gray-400'} w-5 h-5`} />
+          <input
+            type="text"
+            placeholder="Buscar prompts, categorías o etiquetas..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className={`w-full pl-11 pr-4 py-3 rounded-lg transition-all ${darkMode ? 'bg-gray-800 text-white border-gray-700' : 'bg-white border-gray-200'} border focus:ring-2 focus:ring-purple-500 focus:border-transparent`}
+          />
+        </div>
+      </div>
+
+      {/* Category Filters */}
+      <div className="flex gap-2 flex-wrap">
+        <button
+          onClick={() => setSelectedCategory('all')}
+          className={`px-4 py-2 rounded-lg transition-all ${selectedCategory === 'all' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white' : darkMode ? 'bg-gray-700 text-gray-300' : 'bg-white text-gray-700'} shadow-md`}
+        >
+          Todos ({prompts.length})
+        </button>
+        <button
+          onClick={() => setSelectedCategory('favorites')}
+          className={`px-4 py-2 rounded-lg transition-all flex items-center gap-2 ${selectedCategory === 'favorites' ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white' : darkMode ? 'bg-gray-700 text-gray-300' : 'bg-white text-gray-700'} shadow-md`}
+        >
+          <Star className="w-4 h-4" />
+          Favoritos ({prompts.filter(p => p.favorite).length})
+        </button>
+        {categories.map(cat => (
+          <button
+            key={cat.id}
+            onClick={() => setSelectedCategory(cat.id)}
+            className={`px-4 py-2 rounded-lg transition-all ${selectedCategory === cat.id ? 'bg-gradient-to-r from-indigo-600 to-purple-600 text-white' : darkMode ? 'bg-gray-700 text-gray-300' : 'bg-white text-gray-700'} shadow-md`}
+          >
+            <span className={`inline-block w-2 h-2 rounded-full ${cat.color} mr-2`}></span>
+            {cat.name} ({prompts.filter(p => p.category === cat.id).length})
+          </button>
+        ))}
+      </div>
+    </div>
+
+    {/* Prompts Grid */}
+    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+      {filteredPrompts.map(prompt => (
+        <div
+          key={prompt.id}
+          className={`rounded-xl p-6 transition-all hover:shadow-2xl hover:scale-105 cursor-pointer ${darkMode ? 'bg-gray-800 border border-gray-700' : 'bg-white'} shadow-lg`}
+        >
+          <div className="flex items-start justify-between mb-3">
+            <span className={`inline-block px-3 py-1 rounded-full text-xs font-semibold text-white ${getCategoryColor(prompt.category)}`}>
+              {categories.find(c => c.id === prompt.category)?.name}
+            </span>
+            <button
+              onClick={() => toggleFavorite(prompt.id)}
+              className="transition-transform hover:scale-110"
+            >
+              <Star className={`w-5 h-5 ${prompt.favorite ? 'fill-yellow-400 text-yellow-400' : darkMode ? 'text-gray-600' : 'text-gray-300'}`} />
+            </button>
+          </div>
+          
+          <h3 className="text-xl font-bold mb-3">{prompt.title}</h3>
+          
+          <p className={`mb-4 line-clamp-3 text-sm ${darkMode ? 'text-gray-400' : 'text-gray-600'}`}>
+            {prompt.content}
+          </p>
+          
+          {prompt.tags.length > 0 && (
+            <div className="flex gap-2 flex-wrap mb-4">
+              {prompt.tags.map((tag, idx) => (
+                <span key={idx} className={`text-xs px-2 py-1 rounded ${darkMode ? 'bg-gray-700 text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
+                  #{tag}
+                </span>
+              ))}
+            </div>
+          )}
+          
+          <div className="flex gap-2 pt-4 border-t border-gray-200 dark:border-gray-700">
+            <button
+              onClick={() => copyToClipboard(prompt.content)}
+              className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-all ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-600'}`}
+            >
+              <Copy className="w-4 h-4" />
+              Copiar
+            </button>
+            <button
+              onClick={() => editPrompt(prompt)}
+              className={`px-4 py-2 rounded-lg transition-all ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-purple-50 hover:bg-purple-100 text-purple-600'}`}
+            >
+              ✏️
+            </button>
+            <button
+              onClick={() => deletePrompt(prompt.id)}
+              className={`px-4 py-2 rounded-lg transition-all ${darkMode ? 'bg-gray-700 hover:bg-red-900' : 'bg-red-50 hover:bg-red-100'} text-red-600`}
+            >
+              <Trash2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      ))}
+    </div>
+
+    {filteredPrompts.length === 0 && (
+      <div className="text-center py-20">
+        <p className={`text-xl ${darkMode ? 'text-gray-400' : 'text-gray-500'}`}>
+          No se encontraron prompts. ¡Crea tu primer prompt!
+        </p>
+      </div>
+    )}
+
+    {/* Add/Edit Modal */}
+    {showAddModal && (
+      <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div className={`rounded-2xl p-8 max-w-2xl w-full max-h-[90vh] overflow-y-auto ${darkMode ? 'bg-gray-800' : 'bg-white'}`}>
+          <h2 className="text-2xl font-bold mb-6">
+            {editingPrompt ? '✏️ Editar Prompt' : '➕ Nuevo Prompt'}
+          </h2>
+          
+          <div className="space-y-4">
+            <div>
+              <label className={`block mb-2 font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Título</label>
+              <input
+                type="text"
+                value={newPrompt.title}
+                onChange={(e) => setNewPrompt({ ...newPrompt, title: e.target.value })}
+                className={`w-full px-4 py-3 rounded-lg transition-all ${darkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-gray-50 border-gray-200'} border focus:ring-2 focus:ring-purple-500`}
+                placeholder="Ej: Generador de ideas creativas"
+              />
+            </div>
+            
+            <div>
+              <label className={`block mb-2 font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Contenido del Prompt</label>
+              <textarea
+                value={newPrompt.content}
+                onChange={(e) => setNewPrompt({ ...newPrompt, content: e.target.value })}
+                className={`w-full px-4 py-3 rounded-lg transition-all ${darkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-gray-50 border-gray-200'} border focus:ring-2 focus:ring-purple-500 h-48`}
+                placeholder="Escribe tu prompt aquí..."
+              />
+            </div>
+            
+            <div>
+              <label className={`block mb-2 font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Categoría</label>
+              <select
+                value={newPrompt.category}
+                onChange={(e) => setNewPrompt({ ...newPrompt, category: e.target.value })}
+                className={`w-full px-4 py-3 rounded-lg transition-all ${darkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-gray-50 border-gray-200'} border focus:ring-2 focus:ring-purple-500`}
+              >
+                {categories.map(cat => (
+                  <option key={cat.id} value={cat.id}>{cat.name}</option>
+                ))}
+              </select>
+            </div>
+            
+            <div>
+              <label className={`block mb-2 font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Etiquetas (separadas por comas)</label>
+              <input
+                type="text"
+                value={newPrompt.tags}
+                onChange={(e) => setNewPrompt({ ...newPrompt, tags: e.target.value })}
+                className={`w-full px-4 py-3 rounded-lg transition-all ${darkMode ? 'bg-gray-700 text-white border-gray-600' : 'bg-gray-50 border-gray-200'} border focus:ring-2 focus:ring-purple-500`}
+                placeholder="Ej: creatividad, brainstorming, ideas"
+              />
+            </div>
+            
+            <label className="flex items-center gap-3 cursor-pointer">
+              <input
+                type="checkbox"
+                checked={newPrompt.favorite}
+                onChange={(e) => setNewPrompt({ ...newPrompt, favorite: e.target.checked })}
+                className="w-5 h-5 rounded text-purple-600 focus:ring-2 focus:ring-purple-500"
+              />
+              <span className={`font-semibold ${darkMode ? 'text-gray-300' : 'text-gray-700'}`}>Marcar como favorito ⭐</span>
+            </label>
+          </div>
+          
+          <div className="flex gap-3 mt-8">
+            <button
+              onClick={addPrompt}
+              className="flex-1 bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 rounded-lg hover:from-indigo-700 hover:to-purple-700 transition-all font-semibold shadow-lg"
+            >
+              {editingPrompt ? 'Actualizar' : 'Crear Prompt'}
+            </button>
+            <button
+              onClick={() => {
+                setShowAddModal(false);
+                setEditingPrompt(null);
+                setNewPrompt({ title: '', content: '', category: 'creative', tags: '', favorite: false });
+              }}
+              className={`px-6 py-3 rounded-lg transition-all font-semibold ${darkMode ? 'bg-gray-700 hover:bg-gray-600' : 'bg-gray-200 hover:bg-gray-300'}`}
+            >
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+  </div>
+</div>
+```
+
+);
+};
+
+export default PromptLibrary;
